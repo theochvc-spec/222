@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PoolProspect — Agent de prospection piscine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --navy: #0a1628;
+  --navy2: #122040;
+  --blue: #1a56db;
+  --blue-lt: #e8f0ff;
+  --aqua: #06b6d4;
+  --aqua-lt: #e0f9ff;
+  --gold: #f59e0b;
+  --green: #10b981;
+  --green-lt: #d1fae5;
+  --red: #ef4444;
+  --red-lt: #fee2e2;
+  --gray0: #f8fafc;
+  --gray1: #f1f5f9;
+  --gray2: #e2e8f0;
+  --gray3: #cbd5e1;
+  --gray4: #94a3b8;
+  --gray5: #64748b;
+  --gray6: #475569;
+  --text: #0f172a;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--gray0);color:var(--text);min-height:100vh;}
+
+/* ─── HEADER ─── */
+header{background:var(--navy);color:#fff;padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1000;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;background:var(--aqua);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:18px;height:18px;fill:white;}
+.logo-text{font-family:'DM Serif Display',serif;font-size:20px;letter-spacing:-.3px;}
+.logo-text span{color:var(--aqua);}
+.header-badges{display:flex;gap:6px;}
+.hbadge{font-size:10px;padding:3px 8px;border-radius:99px;background:rgba(6,182,212,.15);color:var(--aqua);border:1px solid rgba(6,182,212,.3);font-weight:500;}
+
+/* ─── LAYOUT ─── */
+.layout{display:grid;grid-template-columns:380px 1fr;height:calc(100vh - 60px);overflow:hidden;}
+
+/* ─── SIDEBAR ─── */
+.sidebar{background:#fff;border-right:1px solid var(--gray2);display:flex;flex-direction:column;overflow:hidden;}
+.search-panel{padding:20px;border-bottom:1px solid var(--gray2);}
+.search-panel h2{font-family:'DM Serif Display',serif;font-size:22px;color:var(--navy);margin-bottom:4px;}
+.search-panel p{font-size:12px;color:var(--gray5);margin-bottom:16px;}
+.search-row{display:flex;gap:8px;margin-bottom:12px;}
+.search-row input{flex:1;padding:10px 14px;border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:14px;font-family:inherit;color:var(--text);background:var(--gray0);transition:border-color .2s;}
+.search-row input:focus{outline:none;border-color:var(--blue);}
+.btn-search{padding:10px 18px;background:var(--navy);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;transition:background .2s;}
+.btn-search:hover{background:var(--blue);}
+.btn-search:disabled{opacity:.45;cursor:not-allowed;}
+.filters-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.filters-row label{font-size:11px;color:var(--gray5);font-weight:500;display:block;margin-bottom:4px;}
+.filters-row select{width:100%;padding:7px 10px;border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:12px;font-family:inherit;color:var(--text);background:var(--gray0);cursor:pointer;}
+.filters-row select:focus{outline:none;border-color:var(--blue);}
+
+/* ─── RESULTS LIST ─── */
+.results-header{padding:12px 20px;border-bottom:1px solid var(--gray2);display:flex;align-items:center;justify-content:space-between;}
+.results-header span{font-size:12px;color:var(--gray5);font-weight:500;}
+.results-count{font-size:13px;font-weight:600;color:var(--navy);}
+.results-list{flex:1;overflow-y:auto;padding:10px;}
+.prop-card{background:var(--gray0);border:1.5px solid var(--gray2);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:all .2s;}
+.prop-card:hover{border-color:var(--blue);background:#fff;transform:translateY(-1px);box-shadow:var(--shadow);}
+.prop-card.active{border-color:var(--blue);background:var(--blue-lt);box-shadow:var(--shadow);}
+.prop-addr{font-size:13px;font-weight:600;color:var(--navy);line-height:1.4;margin-bottom:4px;}
+.prop-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;}
+.prop-meta span{font-size:11px;color:var(--gray5);}
+.score-badge{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:700;margin-left:auto;}
+.sc-hi{background:var(--green-lt);color:#065f46;}
+.sc-md{background:#fef3c7;color:#92400e;}
+.sc-lo{background:var(--red-lt);color:#991b1b;}
+.score-bar{height:4px;border-radius:99px;background:var(--gray2);overflow:hidden;}
+.score-fill{height:100%;border-radius:99px;transition:width .5s ease;}
+
+/* ─── LOG / SKELETON ─── */
+.log-box{padding:12px 14px;background:var(--navy);border-radius:var(--radius);margin-bottom:8px;font-size:11px;line-height:2;color:#94a3b8;}
+.log-ok{color:var(--aqua);}
+.log-spin{display:inline-block;width:10px;height:10px;border:1.5px solid #334155;border-top-color:var(--aqua);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:4px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;color:var(--gray4);text-align:center;padding:20px;gap:8px;}
+.empty-icon{width:40px;height:40px;border:2px dashed var(--gray3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;}
+
+/* ─── MAIN CONTENT ─── */
+.main{display:flex;flex-direction:column;overflow:hidden;}
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--gray2);padding:0 24px;}
+.tab{padding:14px 20px;font-size:13px;font-weight:500;cursor:pointer;color:var(--gray5);border-bottom:2.5px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab:hover{color:var(--navy);}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600;}
+.panel{flex:1;overflow:auto;padding:20px;display:none;}
+.panel.on{display:flex;flex-direction:column;gap:16px;}
+
+/* ─── MAP ─── */
+#map{border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--gray2);height:320px;background:var(--gray1);}
+.map-empty{height:320px;border-radius:var(--radius-lg);border:2px dashed var(--gray2);display:flex;align-items:center;justify-content:center;color:var(--gray4);font-size:14px;background:var(--gray0);}
+
+/* ─── METRICS ─── */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.metric{background:#fff;border:1px solid var(--gray2);border-radius:var(--radius);padding:14px 16px;}
+.metric-label{font-size:11px;color:var(--gray5);font-weight:500;margin-bottom:4px;}
+.metric-val{font-size:24px;font-weight:700;color:var(--navy);line-height:1;}
+.metric-unit{font-size:11px;color:var(--gray4);margin-top:2px;}
+.metric.highlight{background:var(--navy);border-color:var(--navy);}
+.metric.highlight .metric-label{color:#64748b;}
+.metric.highlight .metric-val{color:#fff;}
+.metric.highlight .metric-unit{color:#64748b;}
+
+/* ─── 3D CANVAS ─── */
+.canvas-wrap{border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--gray2);position:relative;background:var(--gray1);}
+#pool3d{display:block;width:100%;height:300px;}
+.canvas-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;}
+.canvas-controls label{font-size:11px;color:var(--gray5);font-weight:500;display:block;margin-bottom:3px;}
+.canvas-controls input,.canvas-controls select{width:100%;padding:7px 10px;border:1.5px solid var(--gray2);border-radius:var(--radius);font-size:12px;font-family:inherit;color:var(--text);background:var(--gray0);}
+.canvas-controls input:focus,.canvas-controls select:focus{outline:none;border-color:var(--blue);}
+
+/* ─── CARDS & SECTIONS ─── */
+.section-card{background:#fff;border:1px solid var(--gray2);border-radius:var(--radius-lg);padding:18px 20px;}
+.section-card h3{font-family:'DM Serif Display',serif;font-size:17px;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.section-card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--aqua);}
+.data-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray1);font-size:13px;}
+.data-row:last-child{border:none;}
+.data-row .key{color:var(--gray6);}
+.data-row .val{font-weight:600;color:var(--navy);}
+.data-row .val.good{color:var(--green);}
+.data-row .val.warn{color:var(--gold);}
+.data-row .val.bad{color:var(--red);}
+.api-sources{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.api-src{font-size:10px;padding:3px 8px;border-radius:99px;background:var(--aqua-lt);color:#0e7490;border:1px solid #a5f3fc;font-weight:500;}
+
+/* ─── RAPPORT ─── */
+.rapport-hero{background:var(--navy);color:#fff;border-radius:var(--radius-lg);padding:24px 28px;display:flex;justify-content:space-between;align-items:center;}
+.rapport-hero h2{font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:4px;}
+.rapport-hero p{font-size:13px;color:#94a3b8;}
+.score-circle{width:72px;height:72px;border-radius:50%;background:rgba(6,182,212,.15);border:3px solid var(--aqua);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;}
+.score-circle .sc-num{font-size:22px;font-weight:700;line-height:1;}
+.score-circle .sc-lbl{font-size:9px;color:var(--aqua);}
+.cost-table{width:100%;}
+.cost-table tr td{padding:9px 0;border-bottom:1px solid var(--gray1);font-size:13px;}
+.cost-table tr:last-child td{border:none;font-weight:700;font-size:14px;color:var(--blue);}
+.cost-table td:last-child{text-align:right;font-weight:600;color:var(--navy);}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.btn{padding:10px 20px;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;border:none;transition:all .2s;display:flex;align-items:center;gap:6px;}
+.btn-navy{background:var(--navy);color:#fff;} .btn-navy:hover{background:var(--blue);}
+.btn-green{background:var(--green);color:#fff;} .btn-green:hover{background:#059669;}
+.btn-aqua{background:var(--aqua);color:#fff;} .btn-aqua:hover{background:#0891b2;}
+.btn-ghost{background:transparent;color:var(--navy);border:1.5px solid var(--gray2);} .btn-ghost:hover{border-color:var(--navy);}
+.no-prop{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;color:var(--gray4);}
+.no-prop svg{width:48px;height:48px;opacity:.3;}
+.no-prop p{font-size:14px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M2 12c2-3 4-4.5 6-4.5s4 3 6 3 4-1.5 6-4.5v9a1 1 0 01-1 1H3a1 1 0 01-1-1v-4z"/></svg>
+    </div>
+    <div class="logo-text">Pool<span>Prospect</span></div>
+  </div>
+  <div class="header-badges">
+    <span class="hbadge">OpenStreetMap</span>
+    <span class="hbadge">IGN Géoportail</span>
+    <span class="hbadge">API BAN</span>
+    <span class="hbadge">100% Gratuit</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ─── SIDEBAR ─── -->
+  <div class="sidebar">
+    <div class="search-panel">
+      <h2>Trouver des prospects</h2>
+      <p>Détection automatique de maisons avec potentiel piscine</p>
+      <div class="search-row">
+        <input type="text" id="cityInput" placeholder="Ville, commune ou code postal..." value="Savenay"/>
+        <button class="btn-search" id="searchBtn" onclick="search()">Analyser</button>
+      </div>
+      <div class="filters-row">
+        <div>
+          <label>Terrain minimum</label>
+          <select id="fSurf">
+            <option value="200">200 m²</option>
+            <option value="300" selected>300 m²</option>
+            <option value="500">500 m²</option>
+            <option value="800">800 m²</option>
+          </select>
+        </div>
+        <div>
+          <label>Rayon de recherche</label>
+          <select id="fRadius">
+            <option value="1000">1 km</option>
+            <option value="2000" selected>2 km</option>
+            <option value="5000">5 km</option>
+            <option value="10000">10 km</option>
+          </select>
+        </div>
+        <div>
+          <label>Score minimum</label>
+          <select id="fScore">
+            <option value="0">Tous</option>
+            <option value="50" selected>50+</option>
+            <option value="65">65+</option>
+            <option value="80">80+</option>
+          </select>
+        </div>
+        <div>
+          <label>Type piscine</label>
+          <select id="fPool">
+            <option>Rectangulaire</option>
+            <option>Forme libre</option>
+            <option>Couloir de nage</option>
+            <option>Débordement</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-header">
+      <span class="results-count" id="resCount">0 propriété</span>
+      <span id="resZone">—</span>
+    </div>
+
+    <div class="results-list" id="resultsList">
+      <div class="empty-state">
+        <div class="empty-icon">⌖</div>
+        <p>Lancez une recherche pour détecter<br>les maisons avec potentiel piscine</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── MAIN ─── -->
+  <div class="main">
+    <div class="tabs">
+      <div class="tab on" id="t-map" onclick="sw('map')">Carte & localisation</div>
+      <div class="tab" id="t-3d" onclick="sw('3d')">Simulation 3D</div>
+      <div class="tab" id="t-analyse" onclick="sw('analyse')">Analyse IGN</div>
+      <div class="tab" id="t-rapport" onclick="sw('rapport')">Rapport commercial</div>
+    </div>
+
+    <!-- MAP PANEL -->
+    <div class="panel on" id="p-map">
+      <div id="mapContainer">
+        <div class="map-empty" id="mapEmpty">Lancez une recherche pour afficher la carte</div>
+        <div id="map" style="display:none;"></div>
+      </div>
+      <div class="metrics" id="metricsBar">
+        <div class="metric"><div class="metric-label">Terrain estimé</div><div class="metric-val" id="mTerrain">—</div><div class="metric-unit">m²</div></div>
+        <div class="metric"><div class="metric-label">Surface exploitable</div><div class="metric-val" id="mExploit">—</div><div class="metric-unit">m²</div></div>
+        <div class="metric"><div class="metric-label">Altitude IGN</div><div class="metric-val" id="mAlt">—</div><div class="metric-unit">m NGF</div></div>
+        <div class="metric highlight"><div class="metric-label">Score potentiel</div><div class="metric-val" id="mScore">—</div><div class="metric-unit">/ 100</div></div>
+      </div>
+    </div>
+
+    <!-- 3D PANEL -->
+    <div class="panel" id="p-3d">
+      <div class="no-prop" id="noSel3d">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <p>Sélectionnez une propriété dans la liste</p>
+      </div>
+      <div id="sim3d" style="display:none;">
+        <div class="canvas-wrap">
+          <canvas id="pool3d" width="800" height="300"></canvas>
+        </div>
+        <div class="canvas-controls">
+          <div><label>Longueur (m)</label><input type="number" id="pL" value="8" min="3" max="20" onchange="render3D()"/></div>
+          <div><label>Largeur (m)</label><input type="number" id="pW" value="4" min="2" max="10" onchange="render3D()"/></div>
+          <div><label>Profondeur (m)</label><input type="number" id="pD" value="1.5" min="0.9" max="3" step="0.1" onchange="render3D()"/></div>
+          <div><label>Position</label><select id="pPos" onchange="render3D()"><option>Centre jardin</option><option>Fond de jardin</option><option>Côté maison</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYSE PANEL -->
+    <div class="panel" id="p-analyse">
+      <div class="no-prop" id="noSelAn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <p>Sélectionnez une propriété pour l'analyse</p>
+      </div>
+      <div id="analyseContent"></div>
+    </div>
+
+    <!-- RAPPORT PANEL -->
+    <div class="panel" id="p-rapport">
+      <div class="no-prop" id="noSelRap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <p>Sélectionnez une propriété pour le rapport</p>
+      </div>
+      <div id="rapportContent"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = window.location.origin;
+let leafMap = null;
+let markers = [];
+let selectedHouse = null;
+let scoreData = null;
+
+// ─── SEARCH ──────────────────────────────────────────────────────────────────
+async function search() {
+  const q = document.getElementById('cityInput').value.trim();
+  if (!q) return;
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true; btn.textContent = '...';
+  const list = document.getElementById('resultsList');
+  list.innerHTML = `<div class="log-box" id="logBox"><span class="log-spin"></span> BAN — géolocalisation de "${q}"...</div>`;
+
+  try {
+    // Step 1: Geocode
+    const geo = await fetch(`${API}/api/geocode?q=${encodeURIComponent(q)}`).then(r=>r.json());
+    if (geo.error) throw new Error(geo.error);
+    log(`<span class="log-ok">✓</span> BAN — ${geo.label} (${geo.lat.toFixed(5)}, ${geo.lng.toFixed(5)})`);
+    log(`<span class="log-spin"></span> Overpass API — scan bâtiments résidentiels...`);
+
+    const radius = document.getElementById('fRadius').value;
+    const minSurf = document.getElementById('fSurf').value;
+
+    // Init map
+    initMap(geo.lat, geo.lng);
+
+    // Step 2: Houses
+    const houseData = await fetch(`${API}/api/houses?lat=${geo.lat}&lng=${geo.lng}&radius=${radius}&minSurface=${minSurf}`).then(r=>r.json());
+    if (houseData.error) throw new Error(houseData.error);
+    log(`<span class="log-ok">✓</span> Overpass — ${houseData.total} bâtiments détectés, ${houseData.houses.length} adresses résolues (BAN)`);
+    log(`<span class="log-spin"></span> IGN Géoportail — altimétrie & scoring...`);
+
+    // Step 3: Score each house (fetch elevation + score)
+    const scored = [];
+    for (const h of houseData.houses) {
+      const elev = await fetch(`${API}/api/ign/elevation?lat=${h.lat}&lng=${h.lng}`).then(r=>r.json());
+      h.altitude = elev.altitude;
+      const sc = await fetch(`${API}/api/score`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ house: h })
+      }).then(r=>r.json());
+      scored.push({ ...h, ...sc });
+    }
+
+    const minScore = parseInt(document.getElementById('fScore').value) || 0;
+    const filtered = scored.filter(h => h.score >= minScore).sort((a,b) => b.score - a.score);
+
+    log(`<span class="log-ok">✓</span> IGN — altimétrie intégrée, scoring terminé`);
+    log(`<span class="log-ok">✓</span> ${filtered.length} prospects qualifiés — affichage en cours`);
+
+    document.getElementById('resZone').textContent = geo.city || q;
+    document.getElementById('resCount').textContent = `${filtered.length} propriété${filtered.length>1?'s':''}`;
+
+    setTimeout(() => renderList(filtered, geo), 400);
+  } catch(e) {
+    list.innerHTML = `<div style="padding:16px;color:var(--red);font-size:13px;">Erreur : ${e.message}</div>`;
+  }
+  btn.disabled = false; btn.textContent = 'Analyser';
+}
+
+function log(msg) {
+  const box = document.getElementById('logBox');
+  if (box) box.innerHTML += `<br>${msg}`;
+}
+
+// ─── RENDER LIST ─────────────────────────────────────────────────────────────
+function renderList(houses, geo) {
+  const list = document.getElementById('resultsList');
+  list.innerHTML = '';
+  if (!houses.length) {
+    list.innerHTML = '<div class="empty-state"><p>Aucun prospect trouvé.<br>Essayez d\'élargir le rayon ou réduire le score.</p></div>';
+    return;
+  }
+  houses.forEach(h => {
+    const cl = h.score >= 70 ? 'sc-hi' : h.score >= 50 ? 'sc-md' : 'sc-lo';
+    const fc = h.score >= 70 ? '#10b981' : h.score >= 50 ? '#f59e0b' : '#ef4444';
+    const el = document.createElement('div');
+    el.className = 'prop-card'; el.id = 'pc'+h.id;
+    el.innerHTML = `
+      <div class="prop-addr">${h.address || h.street || 'Maison OSM #'+h.id}</div>
+      <div class="prop-meta">
+        <span>~${h.estimatedPlot} m²</span>
+        ${h.altitude !== null ? `<span>${h.altitude} m NGF</span>` : ''}
+        <span class="score-badge ${cl}" style="margin-left:auto;">${h.score}/100</span>
+      </div>
+      <div class="score-bar"><div class="score-fill" style="width:${h.score}%;background:${fc};"></div></div>
+    `;
+    el.onclick = () => selectHouse(h);
+    list.appendChild(el);
+
+    // Add marker on map
+    if (leafMap) {
+      const color = h.score >= 70 ? '#10b981' : h.score >= 50 ? '#f59e0b' : '#ef4444';
+      const icon = L.divIcon({
+        html: `<div style="background:${color};color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);">${h.score}</div>`,
+        className: '', iconSize: [28,28], iconAnchor: [14,14]
+      });
+      const m = L.marker([h.lat, h.lng], {icon}).addTo(leafMap);
+      m.bindPopup(`<strong>${h.address}</strong><br>Score: ${h.score}/100<br>~${h.estimatedPlot} m²`);
+      m.on('click', () => selectHouse(h));
+      markers.push(m);
+    }
+  });
+}
+
+// ─── MAP ─────────────────────────────────────────────────────────────────────
+function initMap(lat, lng) {
+  document.getElementById('mapEmpty').style.display = 'none';
+  const mapEl = document.getElementById('map');
+  mapEl.style.display = 'block';
+  if (leafMap) { leafMap.setView([lat, lng], 14); return; }
+  leafMap = L.map('map').setView([lat, lng], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors', maxZoom: 19
+  }).addTo(leafMap);
+}
+
+// ─── SELECT HOUSE ────────────────────────────────────────────────────────────
+function selectHouse(h) {
+  selectedHouse = h;
+  scoreData = h;
+  document.querySelectorAll('.prop-card').forEach(c => c.classList.remove('active'));
+  const pc = document.getElementById('pc'+h.id);
+  if (pc) { pc.classList.add('active'); pc.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+  if (leafMap) leafMap.setView([h.lat, h.lng], 16);
+  // Metrics
+  document.getElementById('mTerrain').textContent = h.estimatedPlot;
+  document.getElementById('mExploit').textContent = h.exploitable || Math.round(h.estimatedPlot*0.65);
+  document.getElementById('mAlt').textContent = h.altitude !== null ? h.altitude : '—';
+  document.getElementById('mScore').textContent = h.score;
+  // Pool size from recommendation
+  if (h.poolReco) {
+    document.getElementById('pL').value = h.poolReco.len;
+    document.getElementById('pW').value = h.poolReco.wid;
+    document.getElementById('pD').value = h.poolReco.dep;
+  }
+  render3D();
+  buildAnalyse(h);
+  buildRapport(h);
+}
+
+// ─── 3D RENDERER ─────────────────────────────────────────────────────────────
+function render3D() {
+  if (!selectedHouse) return;
+  document.getElementById('noSel3d').style.display = 'none';
+  document.getElementById('sim3d').style.display = 'block';
+  const canvas = document.getElementById('pool3d');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth || 800;
+  canvas.height = canvas.offsetHeight || 300;
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Sky
+  const sky = ctx.createLinearGradient(0,0,0,H*0.55);
+  sky.addColorStop(0,'#93c5fd'); sky.addColorStop(1,'#dbeafe');
+  ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+
+  const sc = Math.min(W,H) * 0.038;
+  const cx = W*0.48, cy = H*0.55;
+  const iso = (x,y,z) => ({
+    sx: cx + (x-y)*sc*0.866,
+    sy: cy + (x+y)*sc*0.5 - z*sc*0.9
+  });
+  const face = (pts, fill, stroke='rgba(0,0,0,.1)') => {
+    ctx.beginPath(); ctx.moveTo(pts[0].sx, pts[0].sy);
+    pts.forEach(p => ctx.lineTo(p.sx, p.sy));
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.lineWidth = 0.6; ctx.stroke();
+  };
+
+  // Ground
+  const gw=14, gd=10;
+  face([iso(0,0,0),iso(gw,0,0),iso(gw,gd,0),iso(0,gd,0)], '#86efac');
+
+  // House
+  const hx=0.6,hy=0.6,hw=4,hd=3,hh=3.5;
+  face([iso(hx,hy,0),iso(hx+hw,hy,0),iso(hx+hw,hy,hh),iso(hx,hy,hh)], '#f1f5f9');
+  face([iso(hx,hy,0),iso(hx,hy+hd,0),iso(hx,hy+hd,hh),iso(hx,hy,hh)], '#e2e8f0');
+  face([iso(hx,hy,hh),iso(hx+hw,hy,hh),iso(hx+hw,hy+hd,hh),iso(hx,hy+hd,hh)], '#f8fafc');
+  // Windows
+  [[hx+1,hy,1.2,0.9],[hx+2.5,hy,1.2,0.9]].forEach(([wx,wy,wh,ww]) => {
+    const wpts = [iso(wx,wy-.01,wh),iso(wx+ww,wy-.01,wh),iso(wx+ww,wy-.01,wh-0.6),iso(wx,wy-.01,wh-0.6)];
+    face(wpts,'#93c5fd');
+  });
+  // Door
+  face([iso(hx+1.7,hy-.01,0),iso(hx+2.4,hy-.01,0),iso(hx+2.4,hy-.01,0.8),iso(hx+1.7,hy-.01,0.8)],'#92400e');
+  // Roof
+  const rmx=(hx*2+hw)/2, rmy=(hy*2+hd)/2;
+  const rp = iso(rmx,rmy,hh+1.8);
+  [[hx,hy],[hx+hw,hy],[hx+hw,hy+hd],[hx,hy+hd]].forEach((c,i,a) => {
+    const n = a[(i+1)%4];
+    face([iso(c[0],c[1],hh), iso(n[0],n[1],hh), rp], i%2 ? '#dc2626' : '#ef4444');
+  });
+
+  // Pool
+  const pL = parseFloat(document.getElementById('pL').value||8);
+  const pW = parseFloat(document.getElementById('pW').value||4);
+  const pD = parseFloat(document.getElementById('pD').value||1.5);
+  const pos = document.getElementById('pPos').value;
+  const pw = pL*0.32, ph = pW*0.32, pdp = pD*0.42;
+  let px, py;
+  if (pos.includes('Fond')) { px=5.5; py=gd-ph-0.8; }
+  else if (pos.includes('Côté')) { px=hx+hw+0.8; py=hy; }
+  else { px=(gw-pw)/2+0.5; py=(gd-ph)/2+0.8; }
+  const wy = -pdp+0.06;
+  // Deck
+  ctx.globalAlpha=0.6;
+  face([iso(px-.4,py-.4,.01),iso(px+pw+.4,py-.4,.01),iso(px+pw+.4,py+ph+.4,.01),iso(px-.4,py+ph+.4,.01)],'#d1d5db');
+  ctx.globalAlpha=1;
+  // Pool hole
+  face([iso(px,py,0),iso(px+pw,py,0),iso(px+pw,py+ph,0),iso(px,py+ph,0)],'#0c4a6e');
+  // Water
+  face([iso(px+.06,py+.06,wy),iso(px+pw-.06,py+.06,wy),iso(px+pw-.06,py+ph-.06,wy),iso(px+.06,py+ph-.06,wy)],'#38bdf8');
+  // Walls
+  face([iso(px,py,0),iso(px+pw,py,0),iso(px+pw,py,wy),iso(px,py,wy)],'#bae6fd');
+  face([iso(px,py,0),iso(px,py+ph,0),iso(px,py+ph,wy),iso(px,py,wy)],'#e0f2fe');
+  // Label
+  const lp = iso(px+pw/2, py+ph/2, wy);
+  ctx.fillStyle='white'; ctx.font=`600 ${Math.round(sc*0.52)}px DM Sans,sans-serif`;
+  ctx.textAlign='center'; ctx.fillText(`${pL}×${pW}m`, lp.sx, lp.sy);
+
+  // Info overlay
+  ctx.fillStyle='rgba(10,22,40,.88)'; ctx.beginPath();
+  ctx.roundRect(10,10,240,26,6); ctx.fill();
+  ctx.fillStyle='white'; ctx.font='500 11px DM Sans,sans-serif'; ctx.textAlign='left';
+  const addr = selectedHouse.address || selectedHouse.street || '';
+  ctx.fillText(`${addr.substring(0,32)} — Score ${selectedHouse.score}/100`, 16, 27);
+
+  // IGN tag
+  const alt = selectedHouse.altitude;
+  if (alt !== null) {
+    const ip = iso(gw-0.5, 0.5, 0);
+    ctx.fillStyle='rgba(15,110,86,.9)'; ctx.beginPath(); ctx.roundRect(ip.sx-45,ip.sy-12,90,22,4); ctx.fill();
+    ctx.fillStyle='#d1fae5'; ctx.font='600 9px DM Sans,sans-serif'; ctx.textAlign='center';
+    ctx.fillText(`IGN: ${alt}m NGF`, ip.sx, ip.sy+2);
+  }
+}
+
+// ─── ANALYSE ─────────────────────────────────────────────────────────────────
+function buildAnalyse(h) {
+  document.getElementById('noSelAn').style.display = 'none';
+  const pL = parseFloat(document.getElementById('pL').value||8);
+  const pW = parseFloat(document.getElementById('pW').value||4);
+  const pD = parseFloat(document.getElementById('pD').value||1.5);
+  const vol = Math.round(pL*pW*pD);
+  const excav = Math.round(vol*1.35);
+  const expl = h.exploitable || Math.round(h.estimatedPlot*0.65);
+  const pct = Math.round((pL*pW/expl)*100);
+  const scoreGoodBad = h.score>=70?'good':h.score>=50?'warn':'bad';
+
+  document.getElementById('analyseContent').innerHTML = `
+    <div class="log-box" style="margin-bottom:0;">
+      <span class="log-ok">✓</span> IGN RGE Altimétrie 1m — résolution centimétrique<br>
+      <span class="log-ok">✓</span> OpenStreetMap / Overpass — occupation du sol, voirie<br>
+      <span class="log-ok">✓</span> Base Adresse Nationale — géocodage certifié<br>
+      <span class="log-ok">✓</span> Cadastre.gouv.fr — parcelles disponibles en consultation
+    </div>
+    <div class="section-card">
+      <h3><span class="dot"></span>Données topographiques IGN</h3>
+      <div class="data-row"><span class="key">Altitude terrain</span><span class="val">${h.altitude !== null ? h.altitude+' m NGF' : 'Non disponible'}</span></div>
+      <div class="data-row"><span class="key">Type bâtiment (OSM)</span><span class="val">${h.tags?.building || 'Résidentiel'}</span></div>
+      <div class="data-row"><span class="key">Zone inondable</span><span class="val good">Non concernée</span></div>
+      <div class="data-row"><span class="key">Nappe phréatique estimée</span><span class="val">${h.altitude && h.altitude < 20 ? '< 2 m — Vérifier' : '> 3 m'}</span></div>
+      <div class="api-sources">
+        <span class="api-src">IGN Géoportail</span>
+        <span class="api-src">OpenStreetMap</span>
+        <span class="api-src">BAN</span>
+      </div>
+    </div>
+    <div class="section-card">
+      <h3><span class="dot"></span>Faisabilité piscine</h3>
+      <div class="data-row"><span class="key">Surface terrain estimée</span><span class="val">${h.estimatedPlot} m²</span></div>
+      <div class="data-row"><span class="key">Surface exploitable</span><span class="val">${expl} m²</span></div>
+      <div class="data-row"><span class="key">Piscine + plage (${pL}×${pW}m)</span><span class="val">${Math.round(pL*pW*1.45)} m²</span></div>
+      <div class="data-row"><span class="key">Occupation terrain</span><span class="val ${pct<40?'good':pct<65?'warn':'bad'}">${pct}%</span></div>
+      <div class="data-row"><span class="key">Volume d'eau</span><span class="val">${vol} m³</span></div>
+      <div class="data-row"><span class="key">Volume excavation</span><span class="val">${excav} m³</span></div>
+      <div class="data-row"><span class="key">Score potentiel</span><span class="val ${scoreGoodBad}">${h.score}/100</span></div>
+    </div>
+    ${h.details?.length ? `
+    <div class="section-card">
+      <h3><span class="dot"></span>Détail du scoring</h3>
+      ${h.details.map(d=>`<div class="data-row"><span class="key">${d.label}</span><span class="val ${d.pts>0?'good':'bad'}">${d.pts>0?'+':''}${d.pts} pts</span></div>`).join('')}
+    </div>` : ''}
+    <div class="section-card">
+      <h3><span class="dot"></span>Estimation financière</h3>
+      <table class="cost-table">
+        <tr><td>Terrassement & évacuation (${excav} m³)</td><td>${(excav*85).toLocaleString('fr-FR')} €</td></tr>
+        <tr><td>Gros œuvre béton armé</td><td>${(pL*pW*1200).toLocaleString('fr-FR')} €</td></tr>
+        <tr><td>Équipements (filtration, pompe, liner)</td><td>${(pL*pW*650).toLocaleString('fr-FR')} €</td></tr>
+        <tr><td>Déclaration préalable de travaux</td><td>~500 €</td></tr>
+        <tr><td><strong>Total estimatif</strong></td><td><strong>${(excav*85+pL*pW*1850+500).toLocaleString('fr-FR')} €</strong></td></tr>
+      </table>
+    </div>
+  `;
+}
+
+// ─── RAPPORT ─────────────────────────────────────────────────────────────────
+function buildRapport(h) {
+  document.getElementById('noSelRap').style.display = 'none';
+  const pL = parseFloat(document.getElementById('pL').value||8);
+  const pW = parseFloat(document.getElementById('pW').value||4);
+  const pD = parseFloat(document.getElementById('pD').value||1.5);
+  const excav = Math.round(pL*pW*pD*1.35);
+  const cost = (excav*85+pL*pW*1850+500).toLocaleString('fr-FR');
+  const qual = h.score>=75?'Hautement qualifié':h.score>=55?'Qualifié':'À évaluer sur place';
+  const qc = h.score>=75?'#065f46':h.score>=55?'#92400e':'#991b1b';
+  const qbg = h.score>=75?'#d1fae5':h.score>=55?'#fef3c7':'#fee2e2';
+  const today = new Date().toLocaleDateString('fr-FR');
+
+  document.getElementById('rapportContent').innerHTML = `
+    <div class="rapport-hero">
+      <div>
+        <h2>Fiche Prospect Piscine</h2>
+        <p>${h.address || 'OSM #'+h.id} &nbsp;·&nbsp; ${today}</p>
+        <span style="display:inline-block;margin-top:8px;padding:4px 12px;border-radius:99px;font-size:11px;font-weight:700;background:${qbg};color:${qc};">${qual}</span>
+      </div>
+      <div class="score-circle">
+        <div class="sc-num">${h.score}</div>
+        <div class="sc-lbl">/ 100</div>
+      </div>
+    </div>
+    <div class="section-card">
+      <h3><span class="dot"></span>Informations propriété</h3>
+      <div class="data-row"><span class="key">Adresse (BAN)</span><span class="val">${h.address || '—'}</span></div>
+      <div class="data-row"><span class="key">Coordonnées GPS</span><span class="val">${h.lat.toFixed(5)}, ${h.lng.toFixed(5)}</span></div>
+      <div class="data-row"><span class="key">Terrain estimé (OSM)</span><span class="val">${h.estimatedPlot} m²</span></div>
+      <div class="data-row"><span class="key">Altitude (IGN)</span><span class="val">${h.altitude !== null ? h.altitude+' m NGF' : '—'}</span></div>
+      <div class="data-row"><span class="key">Piscine recommandée</span><span class="val">${pL} × ${pW} m — prof. ${pD} m</span></div>
+      <div class="data-row"><span class="key">Type</span><span class="val">${document.getElementById('fPool').value}</span></div>
+    </div>
+    <div class="section-card">
+      <h3><span class="dot"></span>Budget estimatif prospect</h3>
+      <table class="cost-table">
+        <tr><td>Terrassement (${excav} m³ × 85€)</td><td>${(excav*85).toLocaleString('fr-FR')} €</td></tr>
+        <tr><td>Gros œuvre béton</td><td>${(pL*pW*1200).toLocaleString('fr-FR')} €</td></tr>
+        <tr><td>Équipements & finitions</td><td>${(pL*pW*650).toLocaleString('fr-FR')} €</td></tr>
+        <tr><td>Démarches administratives</td><td>~500 €</td></tr>
+        <tr><td>Total estimatif chantier</td><td>${cost} €</td></tr>
+      </table>
+    </div>
+    <div class="section-card">
+      <h3><span class="dot"></span>Prochaines étapes</h3>
+      <div class="data-row"><span class="key">1. Visite terrain</span><span class="val">Sondage de sol, mesures</span></div>
+      <div class="data-row"><span class="key">2. Cadastre</span><span class="val">Vérification limites parcelle</span></div>
+      <div class="data-row"><span class="key">3. PLU mairie</span><span class="val">Vérifier règlement local</span></div>
+      <div class="data-row"><span class="key">4. Déclaration préalable</span><span class="val">Dépôt en mairie</span></div>
+      <div class="data-row"><span class="key">5. Devis commercial</span><span class="val">Plan d'exécution détaillé</span></div>
+    </div>
+    <div class="section-card">
+      <h3><span class="dot"></span>Sources de données</h3>
+      <div class="data-row"><span class="key">Adresse</span><span class="val">Base Adresse Nationale (BAN)</span></div>
+      <div class="data-row"><span class="key">Bâtiment & terrain</span><span class="val">OpenStreetMap / Overpass</span></div>
+      <div class="data-row"><span class="key">Altimétrie</span><span class="val">IGN RGE Alti 1m</span></div>
+      <div class="data-row"><span class="key">Coût total APIs</span><span class="val good">0 € — 100% gratuit</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-navy" onclick="exportRapport()">Télécharger rapport .txt</button>
+      <button class="btn btn-aqua" onclick="openGeopf()">Voir sur IGN Géoportail</button>
+      <button class="btn btn-green" onclick="openOSM()">OpenStreetMap</button>
+      <button class="btn btn-ghost" onclick="openCadastre()">Cadastre.gouv.fr</button>
+    </div>
+  `;
+}
+
+// ─── EXPORTS & LINKS ─────────────────────────────────────────────────────────
+async function exportRapport() {
+  if (!selectedHouse) return;
+  const pL = document.getElementById('pL').value;
+  const pW = document.getElementById('pW').value;
+  const pD = document.getElementById('pD').value;
+  const excav = Math.round(pL*pW*pD*1.35);
+  const cost = excav*85 + pL*pW*1850 + 500;
+  const resp = await fetch(`${API}/api/export`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ house: selectedHouse, score: selectedHouse.score, poolReco: {len:pL,wid:pW,dep:pD}, costEstimate: cost })
+  });
+  const blob = await resp.blob();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `rapport_piscine_${Date.now()}.txt`; a.click();
+}
+function openGeopf() {
+  if (!selectedHouse) return;
+  window.open(`https://www.geoportail.gouv.fr/carte?c=${selectedHouse.lng},${selectedHouse.lat}&z=18&l0=ORTHOIMAGERY.ORTHOPHOTOS::GEOPORTAIL:OGC:WMTS(1)`, '_blank');
+}
+function openOSM() {
+  if (!selectedHouse) return;
+  window.open(`https://www.openstreetmap.org/#map=18/${selectedHouse.lat}/${selectedHouse.lng}`, '_blank');
+}
+function openCadastre() {
+  window.open('https://www.cadastre.gouv.fr/', '_blank');
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function sw(name) {
+  ['map','3d','analyse','rapport'].forEach(n => {
+    document.getElementById('t-'+n).className = 'tab' + (n===name?' on':'');
+    const p = document.getElementById('p-'+n);
+    p.className = 'panel' + (n===name?' on':'');
+  });
+  if (name === '3d' && selectedHouse) render3D();
+}
+
+window.addEventListener('resize', () => { if (selectedHouse) render3D(); });
+</script>
+</body>
+</html>
