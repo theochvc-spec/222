@@ -6,7 +6,7 @@
 <title>PoolProspect — Agent de prospection piscine</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+app.use(express.static(path.join(__dirname, './frontend/public')));
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -210,7 +210,7 @@ header{background:var(--navy);color:#fff;padding:0 32px;height:60px;display:flex
         </div>
         <div>
           <label>Score minimum</label>
-          <select id="fScore">
+res.sendFile(path.join(__dirname, './frontend/public/index.html'));
             <option value="0">Tous</option>
             <option value="50" selected>50+</option>
             <option value="65">65+</option>
