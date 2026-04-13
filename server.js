@@ -6,7 +6,7 @@ const path = require('path');
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '../frontend/public')));
+app.use(express.static(path.join(__dirname, './frontend/public')));
 
 // ─── 1. GEOCODAGE — Base Adresse Nationale (BAN) ─────────────────────────────
 app.get('/api/geocode', async (req, res) => {
